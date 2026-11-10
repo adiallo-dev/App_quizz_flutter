@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -8,6 +7,7 @@ import '../models/question.dart';
 import '../models/score.dart';
 import '../models/utilisateur.dart';
 import '../utils/banque_questions.dart';
+import 'mot_de_passe.dart';
 
 class BaseDonnees {
   static final BaseDonnees instance = BaseDonnees._interne();
@@ -101,8 +101,8 @@ class BaseDonnees {
   Future<void> _seed(Database db) async {
     await db.insert('utilisateurs', {
       'nom': 'Admin',
-      'email': 'admin@quiz.com',
-      'mot_de_passe': _hash('admin123'),
+      'email': emailAdminDemo,
+      'mot_de_passe': MotDePasse.hacher(motDePasseAdminDemo),
       'role': 'admin',
       'date_inscription': DateTime.now().toIso8601String(),
     });
@@ -126,10 +126,9 @@ class BaseDonnees {
     }
   }
 
-  static String _hash(String motDePasse) =>
-      sha256.convert(utf8.encode(motDePasse)).toString();
-
-  static String hacher(String motDePasse) => _hash(motDePasse);
+  /// Compte administrateur créé au premier lancement, pour la démo locale.
+  static const String emailAdminDemo = 'admin@quiz.com';
+  static const String motDePasseAdminDemo = 'admin123';
 
   void _initMemoireSiBesoin() {
     if (_memoireInitialisee) return;
@@ -138,8 +137,9 @@ class BaseDonnees {
     _usersMem.add(Utilisateur(
       id: ++_seqUser,
       nom: 'Admin',
-      email: 'admin@quiz.com',
-      motDePasseHash: _hash('admin123'),
+      email: emailAdminDemo,
+      motDePasseHash: MotDePasse.hacher(motDePasseAdminDemo,
+          iterations: MotDePasse.iterationsWeb),
       role: RoleUtilisateur.admin,
       dateInscription: DateTime.now(),
     ));
@@ -221,6 +221,26 @@ class BaseDonnees {
     final db = await base;
     await db.delete('scores', where: 'utilisateur_id = ?', whereArgs: [id]);
     await db.delete('utilisateurs', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> mettreAJourMotDePasse(int id, String motDePasseHash) async {
+    if (kIsWeb) {
+      final i = _usersMem.indexWhere((u) => u.id == id);
+      if (i < 0) return;
+      final v = _usersMem[i];
+      _usersMem[i] = Utilisateur(
+        id: v.id,
+        nom: v.nom,
+        email: v.email,
+        motDePasseHash: motDePasseHash,
+        role: v.role,
+        dateInscription: v.dateInscription,
+      );
+      return;
+    }
+    final db = await base;
+    await db.update('utilisateurs', {'mot_de_passe': motDePasseHash},
+        where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> changerRole(int id, RoleUtilisateur role) async {

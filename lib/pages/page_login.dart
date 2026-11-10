@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/base_donnees.dart';
 import '../services/auth_service.dart';
 import '../utils/styles.dart';
 import '../widgets/carte_survol.dart';
@@ -209,17 +210,17 @@ class _EtatPageLogin extends State<PageLogin> {
             color: AppCouleurs.fond,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Column(
+          child: Column(
             children: [
-              Text('🔑 Compte admin de démo',
+              const Text('🔑 Compte admin de démo',
                   style: TextStyle(
                       fontSize: 11,
                       color: Colors.grey,
                       fontWeight: FontWeight.bold)),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'admin@quiz.com / admin123',
-                style: TextStyle(
+                '${BaseDonnees.emailAdminDemo} / ${BaseDonnees.motDePasseAdminDemo}',
+                style: const TextStyle(
                     color: AppCouleurs.principal,
                     fontFamily: 'monospace',
                     fontSize: 13),
